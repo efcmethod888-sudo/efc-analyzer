@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EFC Energy Flow Control – Ανάλυση Ενεργειακής Ροής</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Montserrat:wght@300;400;500&display=swap');
+  :root {
+    --deep:#0a0a12; --mid:#12121e; --surface:#1a1a2e;
+    --gold:#c9a84c; --gold-light:#e2c97e; --gold-dim:rgba(201,168,76,0.15);
+    --text:#e8e0d0; --text-dim:rgba(232,224,208,0.55);
+    --accent:#7b5ea7; --teal:#3d9aa0;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--deep);color:var(--text);font-family:'Montserrat',sans-serif;font-weight:300;min-height:100vh;overflow-x:hidden;}
+  body::before{content:'';position:fixed;width:600px;height:600px;background:radial-gradient(circle,rgba(123,94,167,0.12) 0%,transparent 70%);top:-100px;right:-100px;pointer-events:none;z-index:0;animation:breathe 8s ease-in-out infinite;}
+  body::after{content:'';position:fixed;width:500px;height:500px;background:radial-gradient(circle,rgba(61,154,160,0.10) 0%,transparent 70%);bottom:-100px;left:-100px;pointer-events:none;z-index:0;animation:breathe 10s ease-in-out infinite reverse;}
+  @keyframes breathe{0%,100%{transform:scale(1);opacity:0.8;}50%{transform:scale(1.15);opacity:1;}}
+  .container{position:relative;z-index:1;max-width:780px;margin:0 auto;padding:40px 24px 80px;}
+  header{text-align:center;padding:20px 0 40px;}
+  .logo-mark{display:inline-flex;align-items:center;gap:10px;margin-bottom:24px;}
+  .logo-circle{width:44px;height:44px;border:1.5px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;}
+  .logo-circle::before{content:'';width:28px;height:28px;border:1px solid rgba(201,168,76,0.4);border-radius:50%;position:absolute;}
+  .logo-dot{width:6px;height:6px;background:var(--gold);border-radius:50%;animation:pulse 3s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(201,168,76,0.6);}50%{box-shadow:0 0 0 8px rgba(201,168,76,0);}}
+  .logo-text{font-family:'Montserrat',sans-serif;font-size:11px;font-weight:500;letter-spacing:4px;color:var(--gold);text-transform:uppercase;}
+  h1{font-family:'Cormorant Garamond',serif;font-size:clamp(2rem,5vw,3rem);font-weight:300;line-height:1.2;color:var(--text);margin-bottom:16px;}
+  h1 em{font-style:italic;color:var(--gold-light);}
+  .subtitle{font-size:13px;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase;margin-bottom:12px;}
+  .divider{width:60px;height:1px;background:linear-gradient(90deg,transparent,var(--gold),transparent);margin:24px auto;}
+  .intro-text{font-family:'Cormorant Garamond',serif;font-size:1.15rem;font-weight:300;color:var(--text-dim);line-height:1.8;max-width:560px;margin:0 auto;}
+
+  /* Steps */
+  .step-block{margin-bottom:32px;}
+  .step-label{font-size:11px;font-weight:500;letter-spacing:2.5px;text-transform:uppercase;color:var(--gold);margin-bottom:6px;}
+  .step-hint{font-family:'Cormorant Garamond',serif;font-size:1rem;font-style:italic;color:var(--text-dim);margin-bottom:16px;}
+
+  /* Profile */
+  .profile-grid{display:flex;flex-direction:column;gap:20px;background:var(--surface);border:1px solid rgba(201,168,76,0.15);border-radius:16px;padding:24px;}
+  .field-label{display:block;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--text-dim);margin-bottom:10px;}
+  .radio-group{display:flex;flex-wrap:wrap;gap:8px;}
+  .radio-btn{background:rgba(10,10,18,0.5);border:1px solid rgba(201,168,76,0.12);border-radius:6px;padding:8px 14px;cursor:pointer;color:var(--text-dim);font-family:'Montserrat',sans-serif;font-size:12px;font-weight:400;transition:all 0.25s ease;}
+  .radio-btn:hover{border-color:rgba(201,168,76,0.4);color:var(--text);}
+  .radio-btn.selected{border-color:var(--gold);background:var(--gold-dim);color:var(--gold-light);}
+  .profile-divider{height:1px;background:rgba(201,168,76,0.08);margin:4px 0;}
+
+  /* States */
+  .state-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;}
+  .state-btn{background:var(--surface);border:1px solid rgba(201,168,76,0.15);border-radius:8px;padding:14px 10px;cursor:pointer;transition:all 0.3s ease;text-align:center;color:var(--text-dim);font-family:'Montserrat',sans-serif;font-size:12px;font-weight:400;letter-spacing:0.5px;}
+  .state-btn .emoji{font-size:20px;display:block;margin-bottom:6px;}
+  .state-btn:hover,.state-btn.active{border-color:var(--gold);background:var(--gold-dim);color:var(--gold-light);transform:translateY(-2px);box-shadow:0 8px 24px rgba(201,168,76,0.1);}
+
+  /* Input */
+  .input-section{background:var(--surface);border:1px solid rgba(201,168,76,0.2);border-radius:16px;padding:24px;margin-bottom:20px;}
+  .input-label{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-style:italic;color:var(--text-dim);display:block;margin-bottom:12px;}
+  textarea{width:100%;background:rgba(10,10,18,0.6);border:1px solid rgba(201,168,76,0.15);border-radius:10px;padding:16px;color:var(--text);font-family:'Cormorant Garamond',serif;font-size:1.05rem;line-height:1.7;resize:vertical;min-height:100px;outline:none;transition:border-color 0.3s;}
+  textarea::placeholder{color:var(--text-dim);}
+  textarea:focus{border-color:rgba(201,168,76,0.4);}
+  .char-hint{font-size:11px;color:var(--text-dim);margin-top:8px;text-align:right;letter-spacing:0.5px;}
+
+  /* Button */
+  .submit-btn{width:100%;background:linear-gradient(135deg,#c9a84c 0%,#7b5ea7 100%);border:none;border-radius:10px;padding:18px;color:#fff;font-family:'Montserrat',sans-serif;font-size:13px;font-weight:500;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all 0.3s ease;position:relative;overflow:hidden;}
+  .submit-btn:hover{transform:translateY(-2px);box-shadow:0 12px 32px rgba(201,168,76,0.25);filter:brightness(1.1);}
+  .submit-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
+
+  /* Loading */
+  .loading{display:none;text-align:center;padding:40px;}
+  .energy-rings{width:80px;height:80px;margin:0 auto 20px;position:relative;}
+  .ring{position:absolute;border-radius:50%;border:1.5px solid transparent;animation:rotate 3s linear infinite;}
+  .ring:nth-child(1){inset:0;border-top-color:var(--gold);animation-duration:2s;}
+  .ring:nth-child(2){inset:12px;border-right-color:var(--accent);animation-duration:3s;animation-direction:reverse;}
+  .ring:nth-child(3){inset:24px;border-bottom-color:var(--teal);animation-duration:4s;}
+  @keyframes rotate{to{transform:rotate(360deg);}}
+  .loading-text{font-family:'Cormorant Garamond',serif;font-size:1.1rem;font-style:italic;color:var(--text-dim);animation:fadeText 2s ease-in-out infinite;}
+  @keyframes fadeText{0%,100%{opacity:0.5}50%{opacity:1}}
+
+  /* Result */
+  .result-section{display:none;animation:fadeUp 0.6s ease;}
+  @keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+  .result-header{display:flex;align-items:center;gap:12px;margin-bottom:24px;}
+  .result-icon{width:48px;height:48px;background:var(--gold-dim);border:1px solid var(--gold);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+  .result-title{font-family:'Cormorant Garamond',serif;font-size:1.4rem;font-weight:300;color:var(--gold-light);}
+  .result-card{background:var(--surface);border:1px solid rgba(201,168,76,0.15);border-radius:16px;padding:24px;margin-bottom:14px;}
+  .result-card h3{font-family:'Montserrat',sans-serif;font-size:10px;font-weight:500;letter-spacing:3px;text-transform:uppercase;color:var(--gold);margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--gold-dim);}
+  .result-card p{font-family:'Cormorant Garamond',serif;font-size:1.1rem;line-height:1.8;color:var(--text);}
+  .frequency-bar{height:4px;background:rgba(201,168,76,0.15);border-radius:2px;margin:16px 0 8px;overflow:hidden;}
+  .frequency-fill{height:100%;background:linear-gradient(90deg,var(--teal),var(--gold),var(--accent));border-radius:2px;transition:width 1.5s ease;width:0%;}
+  .frequency-label{display:flex;justify-content:space-between;font-size:11px;color:var(--text-dim);letter-spacing:1px;}
+  .book-callout{background:linear-gradient(135deg,rgba(201,168,76,0.08),rgba(123,94,167,0.08));border:1px solid rgba(201,168,76,0.25);border-radius:12px;padding:20px 24px;margin-top:20px;display:flex;align-items:flex-start;gap:16px;}
+  .book-icon{font-size:28px;flex-shrink:0;margin-top:2px;}
+  .book-callout-text{font-family:'Cormorant Garamond',serif;font-size:1rem;color:var(--text-dim);line-height:1.7;}
+  .book-callout strong{color:var(--gold-light);font-weight:400;}
+  .reset-btn{width:100%;background:transparent;border:1px solid rgba(201,168,76,0.3);border-radius:10px;padding:14px;color:var(--text-dim);font-family:'Montserrat',sans-serif;font-size:12px;font-weight:400;letter-spacing:2px;text-transform:uppercase;cursor:pointer;transition:all 0.3s;margin-top:16px;}
+  .reset-btn:hover{border-color:var(--gold);color:var(--gold);}
+  footer{text-align:center;padding:40px 0 20px;font-size:11px;color:var(--text-dim);letter-spacing:1px;}
+  footer a{color:var(--gold);text-decoration:none;}
+  .disclaimer{font-size:11px;color:var(--text-dim);text-align:center;margin-top:12px;line-height:1.6;}
+  .error-msg{background:rgba(180,60,60,0.1);border:1px solid rgba(180,60,60,0.3);border-radius:10px;padding:16px;font-size:13px;color:#e08080;margin-top:12px;display:none;}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="logo-mark">
+      <div class="logo-circle"><div class="logo-dot"></div></div>
+      <span class="logo-text">EFC · Energy Flow Control</span>
+    </div>
+    <p class="subtitle">Ολιστική Ενεργειακή Μέθοδος</p>
+    <h1>Η Ενέργειά σου<br>μιλάει. <em>Άκουσέ την.</em></h1>
+    <div class="divider"></div>
+    <p class="intro-text">Απάντησε στις παρακάτω ερωτήσεις και η Μέθοδος EFC θα αναλύσει την ενεργειακή σου κατάσταση, θα σου δώσει μια τεχνική για άμεση εφαρμογή και θα σε κατευθύνει στο επόμενο βήμα σου.</p>
+  </header>
+
+  <div id="inputSection">
+
+    <!-- Βήμα 1 -->
+    <div class="step-block">
+      <p class="step-label">Βήμα 1 — Μερικά στοιχεία για σένα</p>
+      <p class="step-hint">Μας βοηθούν να σου δώσουμε πιο ακριβή και εξατομικευμένη ανάλυση</p>
+      <div class="profile-grid">
+        <div>
+          <label class="field-label">Φύλο</label>
+          <div class="radio-group">
+            <button class="radio-btn" onclick="selectRadio(this,'gender','Άνδρας')">Άνδρας</button>
+            <button class="radio-btn" onclick="selectRadio(this,'gender','Γυναίκα')">Γυναίκα</button>
+            <button class="radio-btn" onclick="selectRadio(this,'gender','Προτιμώ να μην το αναφέρω')">Προτιμώ να μην το αναφέρω</button>
+          </div>
+        </div>
+        <div class="profile-divider"></div>
+        <div>
+          <label class="field-label">Ηλικία</label>
+          <div class="radio-group">
+            <button class="radio-btn" onclick="selectRadio(this,'age','18-25 ετών')">18–25</button>
+            <button class="radio-btn" onclick="selectRadio(this,'age','26-35 ετών')">26–35</button>
+            <button class="radio-btn" onclick="selectRadio(this,'age','36-45 ετών')">36–45</button>
+            <button class="radio-btn" onclick="selectRadio(this,'age','46-55 ετών')">46–55</button>
+            <button class="radio-btn" onclick="selectRadio(this,'age','56 ετών και άνω')">56+</button>
+          </div>
+        </div>
+        <div class="profile-divider"></div>
+        <div>
+          <label class="field-label">Επάγγελμα</label>
+          <div class="radio-group">
+            <button class="radio-btn" onclick="selectRadio(this,'job','μισθωτός εργαζόμενος')">Μισθωτός</button>
+            <button class="radio-btn" onclick="selectRadio(this,'job','ελεύθερος επαγγελματίας')">Ελεύθερος επαγγελματίας</button>
+            <button class="radio-btn" onclick="selectRadio(this,'job','επιχειρηματίας')">Επιχειρηματίας</button>
+            <button class="radio-btn" onclick="selectRadio(this,'job','φοιτητής')">Φοιτητής</button>
+            <button class="radio-btn" onclick="selectRadio(this,'job','άνεργος αυτή την περίοδο')">Άνεργος</button>
+            <button class="radio-btn" onclick="selectRadio(this,'job','συνταξιούχος')">Συνταξιούχος</button>
+          </div>
+        </div>
+        <div class="profile-divider"></div>
+        <div>
+          <label class="field-label">Οικογενειακή κατάσταση</label>
+          <div class="radio-group">
+            <button class="radio-btn" onclick="selectRadio(this,'family','ανύπαντρος')">Ανύπαντρος/η</button>
+            <button class="radio-btn" onclick="selectRadio(this,'family','σε σχέση')">Σε σχέση</button>
+            <button class="radio-btn" onclick="selectRadio(this,'family','παντρεμένος')">Παντρεμένος/η</button>
+            <button class="radio-btn" onclick="selectRadio(this,'family','διαζευγμένος')">Διαζευγμένος/η</button>
+            <button class="radio-btn" onclick="selectRadio(this,'family','χήρος')">Χήρος/α</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Βήμα 2 -->
+    <div class="step-block">
+      <p class="step-label">Βήμα 2 — Τι νιώθεις τώρα;</p>
+      <p class="step-hint">Μπορείς να επιλέξεις περισσότερα από ένα</p>
+      <div class="state-grid">
+        <button class="state-btn" onclick="toggleState(this,'άγχος και ανησυχία')"><span class="emoji">🌀</span>Άγχος</button>
+        <button class="state-btn" onclick="toggleState(this,'ενεργειακή εξάντληση και κούραση')"><span class="emoji">🌫️</span>Εξάντληση</button>
+        <button class="state-btn" onclick="toggleState(this,'μπλοκάρισμα και αδυναμία να προχωρήσω')"><span class="emoji">🔒</span>Μπλοκάρισμα</button>
+        <button class="state-btn" onclick="toggleState(this,'θυμό και αίσθηση αδικίας')"><span class="emoji">🔥</span>Θυμός</button>
+        <button class="state-btn" onclick="toggleState(this,'μοναξιά και αποσύνδεση από τους άλλους')"><span class="emoji">🌑</span>Μοναξιά</button>
+        <button class="state-btn" onclick="toggleState(this,'φόβο και αβεβαιότητα για το μέλλον')"><span class="emoji">❓</span>Φόβος</button>
+        <button class="state-btn" onclick="toggleState(this,'θλίψη και απογοήτευση')"><span class="emoji">💧</span>Θλίψη</button>
+        <button class="state-btn" onclick="toggleState(this,'έλλειψη αυτοπεποίθησης')"><span class="emoji">🪞</span>Αυτοπεποίθηση</button>
+        <button class="state-btn" onclick="toggleState(this,'αίσθηση στασιμότητας στη ζωή μου')"><span class="emoji">⏸️</span>Στασιμότητα</button>
+        <button class="state-btn" onclick="toggleState(this,'σύγχυση και δυσκολία στη λήψη αποφάσεων')"><span class="emoji">🌪️</span>Σύγχυση</button>
+        <button class="state-btn" onclick="toggleState(this,'δυσκολίες στις σχέσεις μου')"><span class="emoji">💔</span>Σχέσεις</button>
+        <button class="state-btn" onclick="toggleState(this,'επαγγελματικό άγχος και πίεση')"><span class="emoji">💼</span>Εργασία</button>
+      </div>
+    </div>
+
+    <!-- Βήμα 3 -->
+    <div class="step-block">
+      <p class="step-label">Βήμα 3 — Πες μου με δικά σου λόγια <span style="color:var(--text-dim);font-size:11px;letter-spacing:0;">(προαιρετικό)</span></p>
+      <div class="input-section">
+        <label class="input-label">Τι συμβαίνει στη ζωή σου αυτή την περίοδο;</label>
+        <textarea id="userInput" placeholder="Π.χ. «Τελευταία νιώθω ότι ό,τι κι αν κάνω δεν αλλάζει τίποτα. Το πρωί ξυπνάω ήδη κουρασμένος και δεν ξέρω από πού να ξεκινήσω...»" rows="4"></textarea>
+        <div class="char-hint">Όσο πιο ειλικρινής είσαι, τόσο πιο ακριβής η ανάλυση</div>
+      </div>
+    </div>
+
+    <button class="submit-btn" id="submitBtn" onclick="analyzeEnergy()">
+      ⟡ &nbsp; Ανάλυσε την Ενεργειακή μου Ροή
+    </button>
+    <div class="error-msg" id="errorMsg"></div>
+    <p class="disclaimer">Εμπιστευτικό &nbsp;·&nbsp; Δεν αποθηκεύονται δεδομένα &nbsp;·&nbsp; Βασισμένο στη Μέθοδο EFC – Κώδικας Ζωής, Γ. Κωστάκης</p>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading" id="loadingSection">
+    <div class="energy-rings">
+      <div class="ring"></div>
+      <div class="ring"></div>
+      <div class="ring"></div>
+    </div>
+    <p class="loading-text" id="loadingText">Αναλύω την ενεργειακή σου ροή...</p>
+  </div>
+
+  <!-- Result -->
+  <div class="result-section" id="resultSection">
+    <div class="result-header">
+      <div class="result-icon">⟡</div>
+      <div class="result-title">Ανάλυση Ενεργειακής Ροής</div>
+    </div>
+    <div class="result-card">
+      <h3>Η Ενεργειακή σου Κατάσταση</h3>
+      <p id="stateText"></p>
+    </div>
+    <div class="result-card">
+      <h3>Ενεργειακή Συχνότητα</h3>
+      <p id="frequencyText"></p>
+      <div class="frequency-bar"><div class="frequency-fill" id="freqBar"></div></div>
+      <div class="frequency-label"><span>Μπλοκαρισμένη</span><span>Εναρμονισμένη</span></div>
+    </div>
+    <div class="result-card">
+      <h3>Τεχνική EFC για σένα τώρα</h3>
+      <p id="techniqueText"></p>
+    </div>
+    <div class="result-card">
+      <h3>Το Κεφάλαιο που σε Αφορά</h3>
+      <p id="chapterText"></p>
+    </div>
+    <div class="book-callout">
+      <div class="book-icon">📖</div>
+      <div class="book-callout-text">
+        Αυτή ήταν μια πρώτη ματιά στην ενεργειακή σου κατάσταση. Η πλήρης μέθοδος, οι τεχνικές σε βάθος και ο προσωπικός σου χάρτης εναρμόνισης βρίσκονται στο βιβλίο <strong>«Κώδικας Ζωής»</strong> του Γιώργου Κωστάκη.<br><br>
+        Για προσωπική ή επαγγελματική συνεδρία: <strong><a href="https://efc-method.com" target="_blank" style="color:var(--gold-light);">efc-method.com</a></strong>
+      </div>
+    </div>
+    <button class="reset-btn" onclick="resetForm()">↩ &nbsp; Νέα Ανάλυση</button>
+  </div>
+
+  <footer>
+    <p>© 2025 Γιώργος Κωστάκης &nbsp;·&nbsp; Μέθοδος EFC – Energy Flow Control</p>
+    <p style="margin-top:6px;"><a href="https://efc-method.com" target="_blank">efc-method.com</a></p>
+  </footer>
+</div>
+
+<script>
+var selectedStates = [];
+var profile = { gender: '', age: '', job: '', family: '' };
+var loadingInterval = null;
+var loadingMsgs = [
+  'Αναλύω την ενεργειακή σου ροή...',
+  'Εντοπίζω τη συχνότητά σου...',
+  'Επιλέγω την κατάλληλη τεχνική EFC...',
+  'Προετοιμάζω την ανάλυσή σου...'
+];
+
+function selectRadio(btn, field, value) {
+  var group = btn.parentElement;
+  var btns = group.querySelectorAll('.radio-btn');
+  for (var i = 0; i < btns.length; i++) btns[i].classList.remove('selected');
+  btn.classList.add('selected');
+  profile[field] = value;
+}
+
+function toggleState(btn, text) {
+  var idx = selectedStates.indexOf(text);
+  if (idx > -1) {
+    selectedStates.splice(idx, 1);
+    btn.classList.remove('active');
+  } else {
+    selectedStates.push(text);
+    btn.classList.add('active');
+  }
+}
+
+function startLoading() {
+  var i = 0;
+  document.getElementById('loadingText').textContent = loadingMsgs[0];
+  loadingInterval = setInterval(function() {
+    i = (i + 1) % loadingMsgs.length;
+    document.getElementById('loadingText').textContent = loadingMsgs[i];
+  }, 2500);
+}
+
+function showError(msg) {
+  var el = document.getElementById('errorMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+
+function hideError() {
+  document.getElementById('errorMsg').style.display = 'none';
+}
+
+function analyzeEnergy() {
+  var freeText = document.getElementById('userInput').value.trim();
+
+  if (selectedStates.length === 0 && freeText === '') {
+    showError('Παρακαλώ επέλεξε τουλάχιστον μία κατάσταση ή γράψε πώς νιώθεις.');
+    return;
+  }
+
+  hideError();
+  document.getElementById('submitBtn').disabled = true;
+  document.getElementById('inputSection').style.display = 'none';
+  document.getElementById('loadingSection').style.display = 'block';
+  document.getElementById('resultSection').style.display = 'none';
+  startLoading();
+
+  var parts = [];
+  var profileParts = [];
+  if (profile.gender) profileParts.push('Φύλο: ' + profile.gender);
+  if (profile.age) profileParts.push('Ηλικία: ' + profile.age);
+  if (profile.job) profileParts.push('Επάγγελμα: ' + profile.job);
+  if (profile.family) profileParts.push('Οικογενειακή κατάσταση: ' + profile.family);
+  if (profileParts.length > 0) parts.push(profileParts.join(', '));
+  if (selectedStates.length > 0) parts.push('Νιώθω: ' + selectedStates.join(', '));
+  if (freeText) parts.push('Επιπλέον: ' + freeText);
+  var userMessage = parts.join('\n');
+
+  var systemPrompt = 'Είσαι ο EFC Energy Analyzer, ένα εργαλείο βασισμένο στη Μέθοδο EFC (Energy Flow Control) του Γιώργου Κωστάκη, όπως αναπτύχθηκε στο βιβλίο Κώδικας Ζωής.\n\nΗ Μέθοδος EFC δεν είναι απλή θετική σκέψη. Είναι ένα ολοκληρωμένο σύστημα Ελέγχου και Εναρμόνισης της Ενεργειακής Ροής, που βασίζεται σε Συνειδητότητα και Ενσυνειδητότητα, έλεγχο ενεργειακής συχνότητας και δόνησης, αναγνώριση μπλοκαρισμένης ενέργειας, τεχνικές Ενεργειακής Οξυγόνωσης, Νοητική Απεικόνιση με Συνειδητότητα, προστασία από τοξικές συχνότητες και τεχνική των 6 Προτεραιοτήτων. Βασική αρχή: Προσελκύω αυτό που είμαι, όχι αυτό που θέλω.\n\nΛαμβάνεις στοιχεία για το άτομο και τις καταστάσεις που βιώνει. Χρησιμοποίησε τα για να δώσεις εξατομικευμένη ανάλυση. Χρησιμοποίησε αποκλειστικά ελληνική γλώσσα, με σωστή ελληνική σύνταξη και στίξη. Μην χρησιμοποιείς παύλες αντί για κόμματα.\n\nΑπάντησε ΜΟΝΟ με ένα έγκυρο JSON object, χωρίς markdown, χωρίς backticks, χωρίς κανένα άλλο κείμενο.\n\nΗ δομή:\n{"state":"3-4 προτάσεις που περιγράφουν με βάθος τι βιώνει ενεργειακά το άτομο. Να νιώθει ότι το καταλαβαίνεις.","frequency":"Σύντομη περιγραφή της ενεργειακής συχνότητας τώρα.","frequencyLevel":40,"technique":"Μια συγκεκριμένη τεχνική EFC με βήμα προς βήμα οδηγίες εφαρμογής, εξατομικευμένη για αυτό το άτομο. Πρακτική και εφαρμόσιμη τώρα.","chapter":"Ποιο κεφάλαιο ή θέμα του βιβλίου Κώδικας Ζωής αντιστοιχεί ακριβώς στην κατάστασή του και γιατί."}';
+
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'claude-sonnet-4-20250514',
+      max_tokens: 1000,
+      system: systemPrompt,
+      messages: [{ role: 'user', content: userMessage }]
+    })
+  })
+  .then(function(res) {
+    if (!res.ok) throw new Error('API error ' + res.status);
+    return res.json();
+  })
+  .then(function(data) {
+    var raw = data.content[0].text.trim();
+    var result;
+    try {
+      result = JSON.parse(raw);
+    } catch(e) {
+      var match = raw.match(/\{[\s\S]*\}/);
+      if (match) result = JSON.parse(match[0]);
+      else throw new Error('Parse error');
+    }
+    displayResult(result);
+  })
+  .catch(function(err) {
+    clearInterval(loadingInterval);
+    document.getElementById('loadingSection').style.display = 'none';
+    document.getElementById('inputSection').style.display = 'block';
+    document.getElementById('submitBtn').disabled = false;
+    showError('Κάτι πήγε στραβά. Δοκίμασε ξανά σε λίγα δευτερόλεπτα.');
+    console.error(err);
+  });
+}
+
+function displayResult(result) {
+  clearInterval(loadingInterval);
+  document.getElementById('loadingSection').style.display = 'none';
+  document.getElementById('stateText').textContent = result.state || '';
+  document.getElementById('frequencyText').textContent = result.frequency || '';
+  document.getElementById('techniqueText').textContent = result.technique || '';
+  document.getElementById('chapterText').textContent = result.chapter || '';
+  var level = Math.min(85, Math.max(15, result.frequencyLevel || 40));
+  document.getElementById('resultSection').style.display = 'block';
+  setTimeout(function() {
+    document.getElementById('freqBar').style.width = level + '%';
+  }, 300);
+}
+
+function resetForm() {
+  document.getElementById('resultSection').style.display = 'none';
+  document.getElementById('inputSection').style.display = 'block';
+  document.getElementById('userInput').value = '';
+  document.getElementById('submitBtn').disabled = false;
+  var stateBtns = document.querySelectorAll('.state-btn');
+  for (var i = 0; i < stateBtns.length; i++) stateBtns[i].classList.remove('active');
+  var radioBtns = document.querySelectorAll('.radio-btn');
+  for (var i = 0; i < radioBtns.length; i++) radioBtns[i].classList.remove('selected');
+  selectedStates = [];
+  profile = { gender: '', age: '', job: '', family: '' };
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
